@@ -1,2 +1,173 @@
 # flutty_feature_flags
-Client-side feature flags for Flutter and Dart — mirrored from flutty_core/packages/flutty_feature_flags
+
+Client-side feature flags for Flutter and Dart:
+
+- **Injectable `FlagContext`** — `userId`, `appVersion`, `buildNumber`,
+  `flavor`, `now` (never calls `DateTime.now()` internally), and extensible
+  app-specific `attributes`.
+- **Transparent Remote Config values** — each key holds either a scalar
+  boolean (`ff_quests = true`) or a self-describing JSON rule object evaluated
+  on the client, so the console always shows why a flag is on or off.
+- **Pluggable `FlagSource`** — Firebase Remote Config stays in your app
+  (zero Firebase or platform-plugin dependencies in this package); ships with
+  `StaticFlagSource` (tests, offline), `OverrideFlagSource` (dev/QA menus),
+  and `CompositeFlagSource`.
+- **Safe by default** — missing, empty, or malformed remote values never
+  throw and always fall back to the flag's local `defaultValue`.
+
+## Declaring flags
+
+Each app owns its catalog. Prefix keys with `ff_` so feature flags coexist
+cleanly with other Remote Config parameters:
+
+```dart
+import 'package:flutty_feature_flags/flutty_feature_flags.dart';
+
+abstract final class AppFlags {
+  static const quests = FeatureFlag(
+    key: 'ff_quests',
+    defaultValue: false,
+    description: 'Enable quests tab',
+  );
+}
+```
+
+## Setup
+
+```dart
+final flags = FeatureFlagService(
+  source: OverrideFlagSource(fallback: myRemoteConfigFlagSource),
+  contextProvider: () => FlagContext(
+    userId: auth.currentUserId,
+    appVersion: packageInfo.version,
+    buildNumber: int.tryParse(packageInfo.buildNumber),
+    flavor: appFlavor.name,
+    now: DateTime.now().toUtc(),
+    attributes: {
+      'auth_mode': auth.mode.name,
+      'family_role': family.currentRole?.name,
+    },
+  ),
+);
+
+await flags.init();
+
+if (flags.isEnabled(AppFlags.quests)) {
+  // …
+}
+```
+
+You can also manage the context imperatively with `initialContext` +
+`flags.updateContext(...)` and subscribe to `flags.onChanges` to react to
+context updates, dev overrides, or real-time Remote Config publishes.
+
+## Built-in rules
+
+| Rule | JSON in Remote Config | Behavior |
+|---|---|---|
+| `UserIdsRule` | `{"onlyFor": ["uid1"]}` | Matches explicit `context.userId` values |
+| `DateRangeRule` | `{"from": "2026-11-01T00:00:00Z", "until": "2026-12-01T00:00:00Z"}` | Inclusive UTC window using `context.now` (either bound optional) |
+| `VersionRule` | `{"minVersion": "1.3.0", "minBuild": 20}` | Minimum (and optional `maxVersion` / `maxBuild`) version/build check |
+| `FlavorRule` | `{"flavors": ["dev", "staging"]}` | Case-insensitive `context.flavor` match |
+| `PercentRule` | `{"percent": 25}` | Deterministic, monotonic bucketing by FNV-1a hash of `flagKey:userId` (optional `"salt"`) |
+| `AttributeRule` | `{"attributes": {"auth_mode": "online", "role": ["parent", "admin"]}}` | Matches `context.attributes` (scalar equality or list membership) |
+| Combinators | `all` / `any` / `not` | `AllRule`, `AnyRule`, `NotRule` for arbitrary nesting |
+
+Multiple keys in the same JSON object are combined with an implicit logical
+AND, and `"enabled": false` acts as a kill-switch:
+
+```json
+{
+  "enabled": true,
+  "minVersion": "1.3.0",
+  "onlyFor": ["uid-beta"]
+}
+```
+
+Nested combinators:
+
+```json
+{
+  "enabled": true,
+  "any": [
+    {"onlyFor": ["uid-qa"]},
+    {
+      "all": [
+        {"minVersion": "1.4.0"},
+        {"percent": 25},
+        {"not": {"flavors": ["prod"]}}
+      ]
+    }
+  ]
+}
+```
+
+## Firebase Remote Config adapter
+
+`flutty_feature_flags` deliberately does not depend on `firebase_remote_config`
+so it stays pure Dart and testable without Firebase. Wire your app's shared
+`FirebaseRemoteConfig` instance with a thin adapter:
+
+```dart
+class RemoteConfigFlagSource implements FlagSource {
+  RemoteConfigFlagSource(this._remoteConfig) {
+    _sub = _remoteConfig.onConfigUpdated.listen((_) async {
+      await _remoteConfig.activate();
+      _changes.add(null);
+    });
+  }
+
+  final FirebaseRemoteConfig _remoteConfig;
+  final _changes = StreamController<void>.broadcast();
+  StreamSubscription<RemoteConfigUpdate>? _sub;
+
+  @override
+  Future<void> init() async {
+    await _remoteConfig.fetchAndActivate();
+  }
+
+  @override
+  Future<void> refresh() async {
+    await _remoteConfig.fetchAndActivate();
+  }
+
+  @override
+  Object? getRawValue(String key) {
+    final raw = _remoteConfig.getString(key);
+    return raw.isEmpty ? null : raw;
+  }
+
+  @override
+  Stream<void> get onChanges => _changes.stream;
+
+  Future<void> dispose() async {
+    await _sub?.cancel();
+    await _changes.close();
+  }
+}
+```
+
+Tip: Firebase Remote Config throttles fetches (`minimumFetchInterval`, 12 h by
+default). Rely on local `defaultValue`s until the first fetch completes and set
+a short fetch interval on dev builds.
+
+## Reusing `VersionRule` for app updates (`UpdatePolicy`)
+
+`UpdatePolicy` reuses `VersionRule` and `FlagContext` against the same Remote
+Config instance:
+
+```dart
+final policy = UpdatePolicy.tryParse(
+  remoteConfig.getString('app_update'),
+  // e.g. {"minRequired": "1.2.0", "minRecommended": "1.3.0"}
+);
+
+switch (policy?.evaluate(flags.context)) {
+  case UpdateRequirement.required:
+    // Show blocking update screen
+  case UpdateRequirement.recommended:
+    // Show dismissible update banner
+  case UpdateRequirement.none || null:
+    break;
+}
+```

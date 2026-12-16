@@ -1,0 +1,20 @@
+name: flutty_feature_flags
+description: "Client-side feature flags for Flutter and Dart: injectable evaluation context, composable JSON rules, and pluggable value sources."
+version: 0.1.0
+homepage: https://github.com/Flutty-Lab/flutty_feature_flags
+repository: https://github.com/Flutty-Lab/flutty_feature_flags
+issue_tracker: https://github.com/Flutty-Lab/flutty_feature_flags/issues
+topics:
+  - feature-flags
+  - feature-toggles
+  - remote-config
+  - rollout
+  - rules
+
+environment:
+  sdk: ">=3.13.0 <4.0.0"
+
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  test: ^1.25.0

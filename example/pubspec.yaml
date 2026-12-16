@@ -1,0 +1,12 @@
+name: flutty_feature_flags_example
+description: Example usage of flutty_feature_flags.
+publish_to: none
+version: 1.0.0
+
+environment:
+  sdk: ">=3.13.0 <4.0.0"
+
+
+dependencies:
+  flutty_feature_flags:
+    path: ../
