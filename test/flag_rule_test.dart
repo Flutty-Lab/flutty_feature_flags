@@ -179,6 +179,22 @@ void main() {
     });
   });
 
+  group('PlatformRule', () {
+    const rule = PlatformRule({'android', 'ios'});
+
+    test('matches case-insensitively', () {
+      expect(rule.evaluate(const FlagContext(platform: 'android')), isTrue);
+      expect(rule.evaluate(const FlagContext(platform: 'IOS')), isTrue);
+      expect(rule.evaluate(const FlagContext(platform: 'web')), isFalse);
+      expect(rule.evaluate(const FlagContext()), isFalse);
+    });
+
+    test('never matches a blank platform', () {
+      expect(rule.evaluate(const FlagContext(platform: '')), isFalse);
+      expect(rule.evaluate(const FlagContext(platform: '  ')), isFalse);
+    });
+  });
+
   group('PercentRule', () {
     test('handles 0% and 100% edge cases even without userId', () {
       expect(const PercentRule(0).evaluate(const FlagContext()), isFalse);

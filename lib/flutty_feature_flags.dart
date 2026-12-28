@@ -2,8 +2,9 @@
 ///
 /// Provides an injectable [FlagContext], a composable rule engine
 /// ([UserIdsRule], [DateRangeRule], [VersionRule], [FlavorRule],
-/// [PercentRule], [AttributeRule], and combinators [AllRule], [AnyRule],
-/// [NotRule]), a JSON rule parser ([FlagRuleParser]), pluggable value sources
+/// [PlatformRule], [PercentRule], [AttributeRule], and combinators [AllRule],
+/// [AnyRule], [NotRule]), a JSON rule parser ([FlagRuleParser]), pluggable
+/// value sources
 /// ([FlagSource], [StaticFlagSource], [OverrideFlagSource],
 /// [CompositeFlagSource]), a reactive evaluator ([FeatureFlagService]), and
 /// [UpdatePolicy] for version-based update checks.

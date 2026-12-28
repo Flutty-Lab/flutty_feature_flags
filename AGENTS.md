@@ -9,14 +9,14 @@ workspace.
 ## Big picture
 
 - `lib/src/flag_context.dart` — `FlagContext`: immutable inputs (`userId`,
-  `appVersion`, `buildNumber`, `flavor`, `now`, extensible `attributes`).
-  Never calls `DateTime.now()` internally.
+  `appVersion`, `buildNumber`, `flavor`, `platform`, `now`, extensible
+  `attributes`). Never calls `DateTime.now()` internally.
 - `lib/src/flag_version.dart` — `FlagVersion`: `x.y.z` + optional `+build`
   parser and comparator.
 - `lib/src/flag_rule.dart` — `FlagRule` hierarchy: `ConstantRule`,
-  `UserIdsRule`, `DateRangeRule`, `VersionRule`, `FlavorRule`, `PercentRule`
-  (32-bit FNV-1a JS-safe hash), `AttributeRule`, `AllRule`, `AnyRule`,
-  `NotRule`.
+  `UserIdsRule`, `DateRangeRule`, `VersionRule`, `FlavorRule`, `PlatformRule`,
+  `PercentRule` (32-bit FNV-1a JS-safe hash), `AttributeRule`, `AllRule`,
+  `AnyRule`, `NotRule`.
 - `lib/src/flag_rule_parser.dart` — `FlagRuleParser`: parses scalar booleans
   and JSON rule objects into `ParsedFlagConfig` (`ScalarFlagConfig`,
   `DisabledFlagConfig`, `RuleFlagConfig`), with optional `customParsers`.

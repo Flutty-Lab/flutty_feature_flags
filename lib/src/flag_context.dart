@@ -10,6 +10,7 @@ class FlagContext {
     this.appVersion,
     this.buildNumber,
     this.flavor,
+    this.platform,
     this.now,
     this.attributes = const <String, Object?>{},
   });
@@ -28,6 +29,18 @@ class FlagContext {
   /// Running application flavor or environment (e.g. `'dev'`, `'staging'`,
   /// `'prod'`). Used by [FlavorRule].
   final String? flavor;
+
+  /// Running platform key (e.g. `'android'`, `'ios'`). Used by
+  /// [PlatformRule].
+  ///
+  /// Injected by the application like every other input: this package is
+  /// pure Dart and never probes the host itself. The conventional values
+  /// are the lowercase system names (`'android'`, `'ios'`, `'macos'`,
+  /// `'windows'`, `'linux'`, `'web'`), so the same console value means the
+  /// same thing across every consumer app. A browser should report `'web'`
+  /// rather than the system it runs on: a mobile browser otherwise looks
+  /// like a native store platform.
+  final String? platform;
 
   /// Evaluation timestamp used by [DateRangeRule].
   ///
@@ -51,6 +64,7 @@ class FlagContext {
     String? appVersion,
     int? buildNumber,
     String? flavor,
+    String? platform,
     DateTime? now,
     Map<String, Object?>? attributes,
     bool mergeAttributes = false,
@@ -66,6 +80,7 @@ class FlagContext {
       appVersion: appVersion ?? this.appVersion,
       buildNumber: buildNumber ?? this.buildNumber,
       flavor: flavor ?? this.flavor,
+      platform: platform ?? this.platform,
       now: now ?? this.now,
       attributes: nextAttributes,
     );

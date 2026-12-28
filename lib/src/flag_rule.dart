@@ -162,6 +162,34 @@ class FlavorRule extends FlagRule {
   }
 }
 
+/// Enables a flag only on specific platforms.
+///
+/// Matching is case-insensitive (`'Android'` matches `'android'`).
+///
+/// JSON representation: `{"platforms": ["android", "ios"]}`.
+///
+/// The platform is whatever the application injected in
+/// [FlagContext.platform]; the conventional values are the lowercase system
+/// names (`'android'`, `'ios'`, `'web'`, ...).
+class PlatformRule extends FlagRule {
+  /// Creates a rule matching any platform in [platforms].
+  const PlatformRule(this.platforms);
+
+  /// Allowed platforms.
+  final Set<String> platforms;
+
+  @override
+  bool evaluate(FlagContext context, {String flagKey = ''}) {
+    final platform = context.platform?.trim();
+    if (platform == null || platform.isEmpty) return false;
+    final normalized = platform.toLowerCase();
+    for (final candidate in platforms) {
+      if (candidate.trim().toLowerCase() == normalized) return true;
+    }
+    return false;
+  }
+}
+
 /// Enables a flag for a deterministic percentage of users by hashing
 /// `userId` (salted with [salt] or the evaluated `flagKey`).
 ///

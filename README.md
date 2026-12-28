@@ -3,8 +3,8 @@
 Client-side feature flags for Flutter and Dart:
 
 - **Injectable `FlagContext`** — `userId`, `appVersion`, `buildNumber`,
-  `flavor`, `now` (never calls `DateTime.now()` internally), and extensible
-  app-specific `attributes`.
+  `flavor`, `platform`, `now` (never calls `DateTime.now()` internally), and
+  extensible app-specific `attributes`.
 - **Transparent Remote Config values** — each key holds either a scalar
   boolean (`ff_quests = true`) or a self-describing JSON rule object evaluated
   on the client, so the console always shows why a flag is on or off.
@@ -42,6 +42,9 @@ final flags = FeatureFlagService(
     appVersion: packageInfo.version,
     buildNumber: int.tryParse(packageInfo.buildNumber),
     flavor: appFlavor.name,
+    // Lowercase system name, 'web' for any browser: a mobile browser must
+    // not look like a native store platform.
+    platform: kIsWeb ? 'web' : defaultTargetPlatform.name,
     now: DateTime.now().toUtc(),
     attributes: {
       'auth_mode': auth.mode.name,
@@ -69,6 +72,7 @@ context updates, dev overrides, or real-time Remote Config publishes.
 | `DateRangeRule` | `{"from": "2026-11-01T00:00:00Z", "until": "2026-12-01T00:00:00Z"}` | Inclusive UTC window using `context.now` (either bound optional) |
 | `VersionRule` | `{"minVersion": "1.3.0", "minBuild": 20}` | Minimum (and optional `maxVersion` / `maxBuild`) version/build check |
 | `FlavorRule` | `{"flavors": ["dev", "staging"]}` | Case-insensitive `context.flavor` match |
+| `PlatformRule` | `{"platforms": ["android", "ios"]}` | Case-insensitive `context.platform` match |
 | `PercentRule` | `{"percent": 25}` | Deterministic, monotonic bucketing by FNV-1a hash of `flagKey:userId` (optional `"salt"`) |
 | `AttributeRule` | `{"attributes": {"auth_mode": "online", "role": ["parent", "admin"]}}` | Matches `context.attributes` (scalar equality or list membership) |
 | Combinators | `all` / `any` / `not` | `AllRule`, `AnyRule`, `NotRule` for arbitrary nesting |

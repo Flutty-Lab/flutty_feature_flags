@@ -88,6 +88,9 @@ void main() {
               {
                 'flavors': ['staging', 'prod'],
               },
+              {
+                'platforms': ['android', 'ios'],
+              },
               {'percent': 100},
               {
                 'attributes': {'auth_mode': 'online'},
@@ -115,6 +118,7 @@ void main() {
             appVersion: '1.3.0',
             buildNumber: 20,
             flavor: 'prod',
+            platform: 'android',
             now: DateTime.utc(2026, 12, 14),
             attributes: const {'auth_mode': 'online', 'role': 'parent'},
           ),
@@ -130,12 +134,22 @@ void main() {
             appVersion: '1.3.0',
             buildNumber: 20,
             flavor: 'prod',
+            platform: 'android',
             now: DateTime.utc(2026, 12, 14),
             attributes: const {'auth_mode': 'online', 'role': 'blocked'},
           ),
         ),
         isFalse,
       );
+    });
+
+    test('parses a platforms targeting rule', () {
+      final parsed = parser.parse('{"platforms": ["ios"]}');
+      final rule = (parsed! as RuleFlagConfig).rule;
+
+      expect(rule.evaluate(const FlagContext(platform: 'ios')), isTrue);
+      expect(rule.evaluate(const FlagContext(platform: 'android')), isFalse);
+      expect(rule.evaluate(const FlagContext()), isFalse);
     });
 
     test('supports custom rule parsers', () {
@@ -171,6 +185,8 @@ void main() {
       '{"minVersoin": "1.3.0"}',
       '{"onlyFor": "uid1"}',
       '{"onlyFor": [123]}',
+      '{"platforms": "android"}',
+      '{"platforms": [123]}',
       '{"from": "not-a-date"}',
       '{"from": "2026-02-29T00:00:00Z"}',
       '{"until": "2026-04-31T00:00:00Z"}',

@@ -55,6 +55,7 @@ final class RuleFlagConfig extends ParsedFlagConfig {
 /// - `from` / `until` (ISO-8601 `String`) → [DateRangeRule]
 /// - `minVersion` / `maxVersion` (`String`), `minBuild` / `maxBuild` (`int`) → [VersionRule]
 /// - `flavors` (`List<String>`) → [FlavorRule]
+/// - `platforms` (`List<String>`) → [PlatformRule]
 /// - `percent` (`num`), optional `salt` (`String`) → [PercentRule]
 /// - `attributes` (`Map<String, Object?>`) → [AttributeRule]
 /// - `all` (`List<Map>`) → [AllRule]
@@ -225,6 +226,11 @@ class FlagRuleParser {
     if (json.containsKey('flavors')) {
       consumedKeys.add('flavors');
       rules.add(FlavorRule(_readStringSet(json['flavors'], 'flavors')));
+    }
+
+    if (json.containsKey('platforms')) {
+      consumedKeys.add('platforms');
+      rules.add(PlatformRule(_readStringSet(json['platforms'], 'platforms')));
     }
 
     if (json.containsKey('percent')) {
