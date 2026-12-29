@@ -43,8 +43,10 @@ final flags = FeatureFlagService(
     buildNumber: int.tryParse(packageInfo.buildNumber),
     flavor: appFlavor.name,
     // Lowercase system name, 'web' for any browser: a mobile browser must
-    // not look like a native store platform.
-    platform: kIsWeb ? 'web' : defaultTargetPlatform.name,
+    // not look like a native store platform. `TargetPlatform.name` is
+    // camel-cased ('iOS', 'macOS'); `PlatformRule` ignores case, but keep
+    // the lowercase convention so the value reads the same everywhere.
+    platform: kIsWeb ? 'web' : defaultTargetPlatform.name.toLowerCase(),
     now: DateTime.now().toUtc(),
     attributes: {
       'auth_mode': auth.mode.name,
@@ -63,6 +65,32 @@ if (flags.isEnabled(AppFlags.quests)) {
 You can also manage the context imperatively with `initialContext` +
 `flags.updateContext(...)` and subscribe to `flags.onChanges` to react to
 context updates, dev overrides, or real-time Remote Config publishes.
+
+Call `await flags.dispose()` when the service is no longer needed.
+
+## Evaluating and debugging
+
+```dart
+flags.isEnabled(AppFlags.quests);                      // bool
+flags.isEnabledKey('ff_quests', defaultValue: false);  // without a FeatureFlag
+
+final evaluation = flags.evaluate(AppFlags.quests);
+evaluation.value;   // bool
+evaluation.reason;  // FlagEvaluationReason
+evaluation.error;   // the exception, set on parseError
+```
+
+| `FlagEvaluationReason` | Meaning |
+|---|---|
+| `scalar` | The value is a plain `true` / `false` |
+| `disabledInConfig` | `{"enabled": false}`: kill-switch, other keys are ignored |
+| `ruleMatched` / `ruleNotMatched` | The JSON rules were evaluated against the context |
+| `fallbackDefault` | The key is missing or empty: the flag's local `defaultValue` is used |
+| `parseError` | The value is unreadable: the flag's local `defaultValue` is used |
+
+Failures never throw. Pass `onError: (key, error, stackTrace) { ... }` to
+`FeatureFlagService` to log them (source failures are reported with the key
+`<init>` or `<refresh>`).
 
 ## Built-in rules
 
@@ -105,6 +133,34 @@ Nested combinators:
   ]
 }
 ```
+
+### Strict parsing
+
+A JSON value is accepted or rejected as a whole. Any of the following makes
+the entire value invalid (`parseError`): the flag then silently uses its local
+`defaultValue`, and nothing is partially applied.
+
+- an unknown key (a typo such as `"onlyfor"`), or `"enabled"` inside `all`,
+  `any` or `not` (it is only allowed at the top level)
+- a wrong type (`"percent": "25"`, `"minBuild": 2.5`, `"onlyFor": "uid"`)
+- `"salt"` without `"percent"`, or a `percent` outside 0 to 100
+- an invalid version, date or calendar day
+- an empty object (`{}`) at the top level or inside a combinator
+
+To check a value before publishing it, parse it yourself: `FlagRuleParser()`
+throws a `FormatException` that names the problem.
+
+```dart
+const FlagRuleParser().parse('{"enabled": true, "onlyFor": ["uid-beta"]}');
+```
+
+A rule that needs an input missing from the context never matches: `onlyFor`
+and `percent` need `userId` (`percent: 100` always matches), `minVersion` needs
+`appVersion`, `minBuild` needs `buildNumber`, `from` / `until` need `now`, and
+`flavors` / `platforms` need their own field. Attribute values are compared
+with `==`, so the type matters: `{"attributes": {"tier": 2}}` does not match
+the string `'2'`, and an attribute absent from `context.attributes` never
+matches.
 
 ## Firebase Remote Config adapter
 

@@ -1,3 +1,10 @@
+## 0.2.1
+
+- Documentation only: fix the platform example (`TargetPlatform.name` is
+  camel-cased, lowercase it), document strict parsing (an invalid value falls
+  back to the flag's default as a whole), `evaluate()` and its reasons,
+  `onError`, `isEnabledKey` and `dispose`.
+
 ## 0.2.0
 
 - Add platform targeting: `FlagContext.platform` (injected by the app like
